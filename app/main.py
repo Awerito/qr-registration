@@ -12,15 +12,16 @@ Backend for a conference check-in app: an organizer publishes an event,
 attendees register and receive a QR ticket, and the organizer scans those
 tickets at the entrance
 
-There are no user accounts, every endpoint is public
-The only protected
-operation is deleting an event, which requires the code returned when the
-event was created
+There are no user accounts
+The organizer's operations (checking in tickets,
+listing attendees and deleting the event) require the `admin_code` returned
+when the event was created, sent in the `X-Admin-Code` header, the rest are
+public
 
 ## Flow
 
 1. **Organizer** creates the event with `POST /api/v1/events` and stores the
-   returned `delete_code`
+   returned `admin_code`
 2. **Attendee** picks an event from `GET /api/v1/events` and registers with
    `POST /api/v1/events/{event_id}/registrations`, the response carries the
    ticket `token`
@@ -32,8 +33,9 @@ event was created
 5. **Organizer** follows attendance with
    `GET /api/v1/events/{event_id}/registrations`
 6. **Organizer** may delete the event with
-   `DELETE /api/v1/events/{event_id}`, sending the `delete_code` in the
-   `X-Delete-Code` header
+   `DELETE /api/v1/events/{event_id}`
+
+Steps 4 to 6 send the `admin_code` in the `X-Admin-Code` header
 
 ## Conventions
 

@@ -31,7 +31,7 @@ class EventBase(SQLModel):
 
 class Event(EventBase, table=True):
     id: int | None = Field(default=None, primary_key=True)
-    delete_code: str = Field(default_factory=lambda: secrets.token_urlsafe(6))
+    admin_code: str = Field(default_factory=lambda: secrets.token_urlsafe(6))
 
 
 class EventCreate(EventBase):
@@ -43,9 +43,9 @@ class EventPublic(EventBase):
 
 
 class EventCreated(EventPublic):
-    delete_code: str = Field(
-        description="Secret code to delete the event, sent in the `X-Delete-Code` "
-        "header of `DELETE /api/v1/events/{event_id}`, returned only in this "
-        "response and not recoverable, so store it",
+    admin_code: str = Field(
+        description="Organizer's secret code, sent in the `X-Admin-Code` header "
+        "to check in tickets, list attendees and delete the event, returned "
+        "only in this response and not recoverable, so store it",
         schema_extra={"examples": ["k3Xq9_Zt"]},
     )

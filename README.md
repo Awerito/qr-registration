@@ -14,13 +14,15 @@ All routes live under `/api/v1`, except the health check at `/`
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/events` | Create an event, returns its `delete_code` once |
+| POST | `/events` | Create an event, returns its `admin_code` once |
 | GET | `/events` | List events |
-| DELETE | `/events/{event_id}` | Delete an event and its registrations, requires the `X-Delete-Code` header |
+| DELETE | `/events/{event_id}` | Delete an event and its registrations, organizer only |
 | POST | `/events/{event_id}/registrations` | Register an attendee, returns the ticket token |
 | GET | `/registrations/{token}/qr.png` | QR image for a ticket |
-| POST | `/events/{event_id}/checkin` | Validate a scanned ticket (`{"token": "..."}`) |
-| GET | `/events/{event_id}/registrations` | List attendees and their check-in status |
+| POST | `/events/{event_id}/checkin` | Validate a scanned ticket (`{"token": "..."}`), organizer only |
+| GET | `/events/{event_id}/registrations` | List attendees and their check-in status, organizer only |
+
+Organizer only routes require the `X-Admin-Code` header, carrying the `admin_code` returned when the event was created
 
 ## Development
 

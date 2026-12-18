@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Path, Response, status
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
+from app.auth import ADMIN_RESPONSES, AdminEventDep
 from app.database import SessionDep
 from app.models.error import ErrorMessage
 from app.models.event import Event, EventId
@@ -99,20 +100,21 @@ def get_qr(
     "/events/{event_id}/registrations",
     response_model=list[RegistrationPublic],
     summary="List event attendees",
-    responses={404: EVENT_NOT_FOUND},
+    responses=ADMIN_RESPONSES,
 )
 def list_registrations(
-    event_id: EventId, session: SessionDep
+    event: AdminEventDep, session: SessionDep
 ) -> Sequence[Registration]:
     """Called by the organizer to follow attendance, ordered by name
 
+    Requires the event's `admin_code` in the `X-Admin-Code` header, a 200 also
+    proves the code is valid
+
     `checked_in_at` is null for attendees who have not entered yet
     """
-    if session.get(Event, event_id) is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Event not found")
     return session.exec(
         select(Registration)
-        .where(Registration.event_id == event_id)
+        .where(Registration.event_id == event.id)
         .order_by(Registration.full_name)
     ).all()
 
@@ -122,14 +124,20 @@ def list_registrations(
     response_model=RegistrationPublic,
     summary="Check in a ticket",
     responses={
-        404: {"model": ErrorMessage, "description": "Ticket not found for this event"},
+        **ADMIN_RESPONSES,
+        404: {
+            "model": ErrorMessage,
+            "description": "Event not found, or ticket not found for this event",
+        },
         409: {"model": ErrorMessage, "description": "Ticket already used"},
     },
 )
 def check_in(
-    event_id: EventId, checkin: CheckinRequest, session: SessionDep
+    event: AdminEventDep, checkin: CheckinRequest, session: SessionDep
 ) -> Registration:
     """Called by the organizer after scanning an attendee's QR at the entrance
+
+    Requires the event's `admin_code` in the `X-Admin-Code` header
 
     Send the `token` read from the QR, on success returns the attendee with
     `checked_in_at` set
@@ -140,7 +148,7 @@ def check_in(
     """
     registration = session.exec(
         select(Registration).where(
-            Registration.event_id == event_id, Registration.token == checkin.token
+            Registration.event_id == event.id, Registration.token == checkin.token
         )
     ).first()
     if registration is None:
