@@ -22,3 +22,9 @@ app = FastAPI(
 )
 app.include_router(events.router, prefix="/api/v1")
 app.include_router(registrations.router, prefix="/api/v1")
+
+
+@app.get("/", tags=["health"])
+def health() -> dict[str, str]:
+    """Liveness check"""
+    return {"status": "ok"}
