@@ -1,7 +1,7 @@
 import uuid
 from datetime import UTC, datetime
 
-from pydantic import EmailStr
+from pydantic import EmailStr, field_validator
 from sqlmodel import Field, SQLModel, UniqueConstraint
 
 
@@ -14,6 +14,11 @@ class RegistrationBase(SQLModel):
         description="Unique per event",
         schema_extra={"examples": ["ana@example.com"]},
     )
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, email: str) -> str:
+        return email.lower()
 
 
 class Registration(RegistrationBase, table=True):
