@@ -1,5 +1,5 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import datetime
 
 from pydantic import EmailStr, field_validator
 from sqlmodel import Field, SQLModel, UniqueConstraint
@@ -27,7 +27,6 @@ class Registration(RegistrationBase, table=True):
     id: int | None = Field(default=None, primary_key=True)
     event_id: int = Field(foreign_key="event.id", index=True)
     token: uuid.UUID = Field(default_factory=uuid.uuid4, unique=True)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     checked_in_at: datetime | None = None
 
 
