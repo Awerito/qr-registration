@@ -29,3 +29,7 @@ class RegistrationPublic(RegistrationBase):
     event_id: int
     token: uuid.UUID
     checked_in_at: datetime | None
+
+
+class CheckinRequest(SQLModel):
+    token: uuid.UUID
