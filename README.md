@@ -27,7 +27,6 @@ All routes live under `/api/v1`, except the health check at `/`
 Requires [uv](https://docs.astral.sh/uv/) and Python 3.14
 
 ```sh
-cp sample.env .env
 uv sync
 uv run uvicorn app.main:app --reload --host 0.0.0.0
 ```
