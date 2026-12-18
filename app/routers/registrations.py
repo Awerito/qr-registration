@@ -6,9 +6,10 @@ from datetime import UTC, datetime
 import segno
 from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import SQLModel, select
+from sqlmodel import select
 
 from app.database import SessionDep
+from app.models.error import ErrorMessage
 from app.models.event import Event
 from app.models.registration import (
     CheckinRequest,
@@ -18,10 +19,6 @@ from app.models.registration import (
 )
 
 router = APIRouter(tags=["registrations"])
-
-
-class ErrorMessage(SQLModel):
-    detail: str
 
 
 EVENT_NOT_FOUND = {"model": ErrorMessage, "description": "Event not found"}

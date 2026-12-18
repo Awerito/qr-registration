@@ -14,8 +14,9 @@ All routes live under `/api/v1`
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/events` | Create an event |
+| POST | `/events` | Create an event, returns its `delete_code` once |
 | GET | `/events` | List events |
+| DELETE | `/events/{event_id}` | Delete an event and its registrations, requires the `X-Delete-Code` header |
 | POST | `/events/{event_id}/registrations` | Register an attendee, returns the ticket token |
 | GET | `/registrations/{token}/qr.png` | QR image for a ticket |
 | POST | `/events/{event_id}/checkin` | Validate a scanned ticket (`{"token": "..."}`) |
