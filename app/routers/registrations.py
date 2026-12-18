@@ -120,7 +120,6 @@ def check_in(
             f"Ticket already used at {registration.checked_in_at.isoformat()}",
         )
     registration.checked_in_at = datetime.now(UTC)
-    session.add(registration)
     session.commit()
     session.refresh(registration)
     return registration
