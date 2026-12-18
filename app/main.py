@@ -14,6 +14,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="QR Registration API", lifespan=lifespan)
+app = FastAPI(
+    title="QR Registration API",
+    description="Event registration with QR tickets validated at the entrance",
+    version="0.1.0",
+    lifespan=lifespan,
+)
 app.include_router(events.router, prefix="/api/v1")
 app.include_router(registrations.router, prefix="/api/v1")

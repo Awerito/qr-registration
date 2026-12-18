@@ -4,9 +4,18 @@ from sqlmodel import Field, SQLModel
 
 
 class EventBase(SQLModel):
-    name: str = Field(min_length=3, max_length=120)
-    starts_at: datetime
-    location: str = Field(min_length=2, max_length=120)
+    name: str = Field(
+        min_length=3,
+        max_length=120,
+        schema_extra={"examples": ["Web and mobile tech talk"]},
+    )
+    starts_at: datetime = Field(
+        description="Start date and time, ISO 8601",
+        schema_extra={"examples": ["2026-12-20T18:00:00Z"]},
+    )
+    location: str = Field(
+        min_length=2, max_length=120, schema_extra={"examples": ["Auditorium A"]}
+    )
 
 
 class Event(EventBase, table=True):
