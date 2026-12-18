@@ -7,17 +7,23 @@ from sqlmodel import delete, select
 
 from app.database import SessionDep
 from app.models.error import ErrorMessage
-from app.models.event import Event, EventCreate, EventCreated, EventPublic
+from app.models.event import Event, EventCreate, EventCreated, EventId, EventPublic
 from app.models.registration import Registration
 
 router = APIRouter(prefix="/events", tags=["events"])
 
 
-@router.post("", response_model=EventCreated, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=EventCreated,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create an event",
+)
 def create_event(event_in: EventCreate, session: SessionDep) -> Event:
-    """Create an event that attendees can register for
+    """Called by the organizer to publish an event attendees can register for
 
-    Keep the returned `delete_code`, it is the only way to delete the event
+    The response is the only place where `delete_code` appears: store it, it is
+    required to delete the event and cannot be recovered
     """
     event = Event.model_validate(event_in)
     session.add(event)
@@ -26,26 +32,42 @@ def create_event(event_in: EventCreate, session: SessionDep) -> Event:
     return event
 
 
-@router.get("", response_model=list[EventPublic])
+@router.get("", response_model=list[EventPublic], summary="List events")
 def list_events(session: SessionDep) -> Sequence[Event]:
-    """List all events, soonest first"""
+    """Public list for attendees to pick an event, soonest first
+
+    Use an event's `id` as `event_id` in the other endpoints
+
+    `delete_code` is never included
+    """
     return session.exec(select(Event).order_by(Event.starts_at)).all()
 
 
 @router.delete(
     "/{event_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete an event",
     responses={
         403: {"model": ErrorMessage, "description": "Invalid delete code"},
         404: {"model": ErrorMessage, "description": "Event not found"},
     },
 )
 def delete_event(
-    event_id: int,
-    x_delete_code: Annotated[str, Header(description="Code returned on creation")],
+    event_id: EventId,
+    x_delete_code: Annotated[
+        str,
+        Header(
+            description="The `delete_code` returned by `POST /api/v1/events` "
+            "when the event was created"
+        ),
+    ],
     session: SessionDep,
 ) -> None:
-    """Delete an event and all its registrations"""
+    """Deletes the event together with all its registrations and tickets
+
+    Only whoever created the event can do it, proving it with the `delete_code`
+    received on creation, sent in the `X-Delete-Code` header
+    """
     event = session.get(Event, event_id)
     if event is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Event not found")

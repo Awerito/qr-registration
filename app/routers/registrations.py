@@ -2,15 +2,16 @@ import io
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from typing import Annotated
 
 import segno
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Path, Response, status
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
 from app.database import SessionDep
 from app.models.error import ErrorMessage
-from app.models.event import Event
+from app.models.event import Event, EventId
 from app.models.registration import (
     CheckinRequest,
     Registration,
@@ -28,18 +29,22 @@ EVENT_NOT_FOUND = {"model": ErrorMessage, "description": "Event not found"}
     "/events/{event_id}/registrations",
     response_model=RegistrationPublic,
     status_code=status.HTTP_201_CREATED,
+    summary="Register for an event",
     responses={
         404: EVENT_NOT_FOUND,
         409: {"model": ErrorMessage, "description": "Email already registered"},
     },
 )
 def register(
-    event_id: int, registration_in: RegistrationCreate, session: SessionDep
+    event_id: EventId, registration_in: RegistrationCreate, session: SessionDep
 ) -> Registration:
-    """Register an attendee and issue their ticket
+    """Called by the attendee to sign up and get a ticket
 
-    The returned `token` identifies the ticket, its QR image is served at
-    `/registrations/{token}/qr.png`
+    Each email registers once per event
+
+    Keep the returned `token`: it
+    identifies the ticket and gives its QR image at
+    `GET /api/v1/registrations/{token}/qr.png`
     """
     if session.get(Event, event_id) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Event not found")
@@ -60,13 +65,26 @@ def register(
 @router.get(
     "/registrations/{token}/qr.png",
     response_class=Response,
+    summary="Get a ticket QR",
     responses={
         200: {"content": {"image/png": {}}, "description": "QR code image"},
         404: {"model": ErrorMessage, "description": "Ticket not found"},
     },
 )
-def get_qr(token: uuid.UUID, session: SessionDep) -> Response:
-    """QR code image of a ticket, encoding its token"""
+def get_qr(
+    token: Annotated[
+        uuid.UUID,
+        Path(description="Ticket `token` returned on registration"),
+    ],
+    session: SessionDep,
+) -> Response:
+    """PNG image of the ticket QR, for the attendee to show at the entrance
+
+    The QR encodes the `token` as plain text, ready to send to the check-in
+    endpoint
+
+    The URL works directly as an image source
+    """
     registration = session.exec(
         select(Registration).where(Registration.token == token)
     ).first()
@@ -80,10 +98,16 @@ def get_qr(token: uuid.UUID, session: SessionDep) -> Response:
 @router.get(
     "/events/{event_id}/registrations",
     response_model=list[RegistrationPublic],
+    summary="List event attendees",
     responses={404: EVENT_NOT_FOUND},
 )
-def list_registrations(event_id: int, session: SessionDep) -> Sequence[Registration]:
-    """List the attendees of an event and whether they already checked in"""
+def list_registrations(
+    event_id: EventId, session: SessionDep
+) -> Sequence[Registration]:
+    """Called by the organizer to follow attendance, ordered by name
+
+    `checked_in_at` is null for attendees who have not entered yet
+    """
     if session.get(Event, event_id) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Event not found")
     return session.exec(
@@ -96,15 +120,24 @@ def list_registrations(event_id: int, session: SessionDep) -> Sequence[Registrat
 @router.post(
     "/events/{event_id}/checkin",
     response_model=RegistrationPublic,
+    summary="Check in a ticket",
     responses={
         404: {"model": ErrorMessage, "description": "Ticket not found for this event"},
         409: {"model": ErrorMessage, "description": "Ticket already used"},
     },
 )
 def check_in(
-    event_id: int, checkin: CheckinRequest, session: SessionDep
+    event_id: EventId, checkin: CheckinRequest, session: SessionDep
 ) -> Registration:
-    """Validate a scanned ticket at the entrance, each ticket is accepted once"""
+    """Called by the organizer after scanning an attendee's QR at the entrance
+
+    Send the `token` read from the QR, on success returns the attendee with
+    `checked_in_at` set
+
+    Each ticket is accepted once: scanning it again
+    returns 409 with the time of the first scan, and a ticket from another
+    event returns 404
+    """
     registration = session.exec(
         select(Registration).where(
             Registration.event_id == event_id, Registration.token == checkin.token
