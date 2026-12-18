@@ -10,7 +10,7 @@ Interactive API docs at `/docs` once running
 
 ## Endpoints
 
-All routes live under `/api/v1`
+All routes live under `/api/v1`, except the health check at `/`
 
 | Method | Path | Purpose |
 |---|---|---|
