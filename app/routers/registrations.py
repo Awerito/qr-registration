@@ -120,7 +120,7 @@ def check_in(
     if registration.checked_in_at is not None:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
-            f"Ticket already used at {registration.checked_in_at}",
+            f"Ticket already used at {registration.checked_in_at.isoformat()}",
         )
     registration.checked_in_at = datetime.now(UTC)
     session.add(registration)
